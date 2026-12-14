@@ -24,7 +24,7 @@ unset $git_vars UV_PROJECT_ENVIRONMENT VIRTUAL_ENV
 cd "$source_dir"
 git init --quiet
 git add --force -- .
-uv sync --locked
+uv run --locked --exact poe prepare
 uv run --offline --locked poe static
 uv run --offline --locked poe test
 if [ "$audit" = yes ]; then

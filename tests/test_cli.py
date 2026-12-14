@@ -33,7 +33,8 @@ def source(source_form: str, tmp_path_factory: pytest.TempPathFactory) -> Path:
 
     # Use the working contents of tracked files, not a possibly older HEAD.
     git = shutil.which("git")
-    assert git is not None, "A contributor checkout needs Git"
+    if git is None:
+        pytest.fail("A contributor checkout needs Git on PATH", pytrace=False)
     tracked = subprocess.check_output([git, "ls-files", "-z"], cwd=SOURCE)
     work = tmp_path_factory.mktemp("source distribution")
     archive = work / "source.zip"
@@ -51,7 +52,8 @@ def invoke(source: Path, tmp_path_factory: pytest.TempPathFactory) -> Invoke:
     """Prepare a separate end-user environment without access to service credentials."""
     outside = tmp_path_factory.mktemp("caller")
     uv = shutil.which("uv")
-    assert uv is not None, "Install uv to run the documented commands"
+    if uv is None:
+        pytest.fail("Install uv on PATH to run the documented commands", pytrace=False)
 
     # Keep OS and uv storage locations, not credentials or installed CLI tools.
     keep = {
@@ -86,7 +88,11 @@ def invoke(source: Path, tmp_path_factory: pytest.TempPathFactory) -> Invoke:
         )
 
     setup = run("sync", "--offline", "--locked", "--no-dev", "--project", str(source))
-    assert setup.returncode == 0, setup.stderr
+    if setup.returncode != 0:
+        pytest.fail(
+            f"uv sync exited {setup.returncode}:\n{setup.stderr}",
+            pytrace=False,
+        )
 
     def command(option: str) -> subprocess.CompletedProcess[str]:
         return run(

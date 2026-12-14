@@ -17,7 +17,7 @@ jobs:
         with:
           version: "0.13.13"
           enable-cache: false
-      - run: uv sync --locked --python 3.15
+      - run: uv run --locked --exact --python 3.15 poe prepare
       - name: Audit a changed lock (or an unknown base)
         env:
           BASE: >-
@@ -47,5 +47,5 @@ jobs:
         with:
           version: "0.13.13"
           enable-cache: false
-      - run: uv sync --locked --python 3.15
+      - run: uv run --locked --exact --python 3.15 poe prepare
       - run: uv run --offline --locked poe test

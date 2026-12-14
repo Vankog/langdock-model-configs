@@ -10,7 +10,9 @@ issue numbers, full issue URLs or filenames as indicated. Use an account
 with repository write and project write access for edits. If the project
 is missing from CLI results, check project read access before assuming
 the issue has no membership. Report missing permissions; don't switch
-accounts or change access grants.
+accounts or change access grants. Multiline commands below use POSIX shell
+continuations. In PowerShell, join their lines with spaces and omit the
+trailing backslashes.
 
 ## Triage and connect work
 
@@ -25,9 +27,11 @@ Use the `spec` label for a specification. Attach its tickets as native
 sub-issues. Record a blocker on the issue that **must wait**, not on the
 prerequisite. For example, with a description in `BODY.md`:
 
-```text
-gh issue create --repo Vankog/langdock-model-configs --parent PARENT --type Task --label needs-triage --title "Issue title" --body-file BODY.md
-gh issue edit CHILD --repo Vankog/langdock-model-configs --add-blocked-by PREREQUISITE
+```sh
+gh issue create --repo Vankog/langdock-model-configs --parent PARENT \
+  --type Task --label needs-triage --title "Issue title" --body-file BODY.md
+gh issue edit CHILD --repo Vankog/langdock-model-configs \
+  --add-blocked-by PREREQUISITE
 ```
 
 For an existing child:
@@ -49,8 +53,9 @@ An independent issue needs adding to the board. A new sub-issue should join
 its parent's board automatically. Check the parent's membership first and
 give the workflow time to run before repairing the child.
 
-```text
-gh issue view NUMBER --repo Vankog/langdock-model-configs --json url,parent,blockedBy,subIssues,state,labels,projectItems
+```sh
+gh issue view NUMBER --repo Vankog/langdock-model-configs \
+  --json url,parent,blockedBy,subIssues,state,labels,projectItems
 gh project view 1 --owner Vankog --format json --jq .url
 ```
 
@@ -82,19 +87,22 @@ Don't recreate the board or refile the issue.
 1. Read the ticket, comments, blockers and parent chain. Choose open,
    unclaimed work with the appropriate readiness label. Don't take an
    issue with an open blocker, an open sub-issue or a blocked ancestor.
+
 2. Before implementation, set the ticket's Status to **In progress**.
    Walk its native `parent` links to the root. Set each ancestor's board
    Status to **In progress** too, skipping any already there. Change only
    the ancestor's Status: never reopen a closed ancestor or change its
    labels or other children's cards. Verify each change on the board.
 
-   ```text
-   gh project item-edit 1 --owner Vankog --url ISSUE_URL --field Status --value "In progress"
+   ```sh
+   gh project item-edit 1 --owner Vankog --url ISSUE_URL \
+     --field Status --value "In progress"
    ```
 
 3. Use the same command with `--value "In review"` for the ticket when
    ready. Follow the [per-ticket review and handoff][review]. Record which
    acceptance criteria passed, what remains, and links to the evidence.
+
 4. After acceptance, close the issue as completed; the board should move
    it to **Done**. If dropping the issue, record why and close as not
    planned instead. Verify both issue state and card Status, then update

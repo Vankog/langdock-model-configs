@@ -43,6 +43,7 @@ dev = [
 executor.type = "simple"
 
 [tool.poe.tasks]
+prepare = "uv build --wheel --force-pep517"
 static = [
     { cmd = "ruff check ." },
     { cmd = "ruff format --check ." },

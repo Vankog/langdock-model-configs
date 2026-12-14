@@ -23,7 +23,8 @@ def test_hook_rejects_bad_snapshot_even_if_working_copy_passes(
 ) -> None:
     """A later working-copy fix must not certify different staged or pushed content."""
     git = shutil.which("git")
-    assert git is not None, "A contributor checkout needs Git"
+    if git is None:
+        pytest.fail("A contributor checkout needs Git on PATH", pytrace=False)
     repo = tmp_path / "contributor clone"
     repo.mkdir()
     tools = tmp_path / "tools"

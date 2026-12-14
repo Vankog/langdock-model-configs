@@ -10,12 +10,19 @@ without Git. No credentials, service access or hooks are needed.
 From the source directory:
 
 ```text
-uv sync --locked
+uv run --locked --exact poe prepare
 uv run --offline --locked poe static
 uv run --offline --locked poe test
 ```
 
-Unlike the end-user setup, this installs the locked development dependencies.
+Unlike the end-user setup, `prepare` syncs the locked development environment
+and builds a wheel in `dist/` through the pinned `uv_build` backend. This
+network-enabled step prepares both the package and the registry metadata
+needed for isolated offline builds. `uv sync --locked` alone installs the
+tools but doesn't necessarily cache that metadata. To verify the backend
+offline, run `uv build --offline --wheel --force-pep517`; without the last
+flag, uv can use its bundled build shortcut instead.
+
 The acceptance tests run the documented commands from a different directory
 with a separate environment, no service credentials, and uv offline. In a
 checkout they also create and extract a ZIP from the current contents of
@@ -65,9 +72,11 @@ git config --local core.hooksPath .githooks
 ```
 
 This setting affects linked worktrees of the clone. The hooks use Git's
-POSIX shell (included with Git for Windows) and uv. The hook tests use
-`git hook run --to-stdin`. Normal setup, ZIPs and the product CLI need none
-of these hooks. If you added this setting over the default, restore the
+POSIX shell (included with Git for Windows) and uv. To run the checkout's
+hook tests locally or in CI, use **Git 2.40.0 or newer** for
+[`git hook run --to-stdin`](https://git-scm.com/docs/git-hook/2.40.0).
+Normal setup, ZIPs and the product CLI do not need hooks.
+If you added this setting over the default, restore the
 default with `git config --local --unset core.hooksPath`.
 
 Before commit, the hook checks the staged tree, not your unstaged edits.
