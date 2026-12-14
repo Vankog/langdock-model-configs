@@ -5,13 +5,14 @@ Start with the [user setup](README.md#set-up-from-source) and the
 exercise both distribution forms; the extracted source can run its own tests
 without Git. No credentials, service access or hooks are needed.
 
-## Prepare and test
+## Prepare and run the checks
 
 From the source directory:
 
 ```text
 uv sync --locked
-uv run --offline --frozen pytest -q
+uv run --offline --locked poe static
+uv run --offline --locked poe test
 ```
 
 Unlike the end-user setup, this installs the locked development dependencies.
@@ -20,6 +21,17 @@ with a separate environment, no service credentials, and uv offline. In a
 checkout they also create and extract a ZIP from the current contents of
 tracked files. Stage new source files before testing the ZIP case. When
 running inside an already extracted source ZIP, the tests use that tree as-is.
+Only the two Git hook scenarios require a checkout. They run against disposable
+repositories, not your actual hooks. The suite runs serially: at bootstrap it
+takes seconds, so there is no separate fast tier or fixed worker count.
+
+`static` runs Ruff lint and format checks, strict mypy with additional
+diagnostics, blocking ty (including warnings), basedpyright in `all` mode,
+typos, rumdl, `validate-pyproject` and strict yamllint. A failure stops the
+command and leaves the tool's diagnostic visible. The exact commands and
+rules are in `pyproject.toml`. The initial Ruff selection is `ALL`, with
+preview off and no project suppressions. Report contradictory rules and
+actual findings for a maintainer decision; do not make a red check advisory.
 
 The dependency cutoff is **2026-12-10 00:00:00 UTC**, fixed four days before
 the 2026-12-14 selection date. `pyproject.toml` records the cutoff, explicit
@@ -27,6 +39,56 @@ lower bounds for direct dependencies, and the build backend constraint;
 `uv.lock` records the resolution from public PyPI. Don't advance the cutoff or
 refresh the lock as a side effect of unrelated work. For a deliberate
 dependency change, use uv, review the resolution and verify both source forms.
+
+When `uv.lock` changes, also run:
+
+```text
+uv run --offline --locked poe audit
+```
+
+uv exports the locked public dependencies for **all** platforms and dependency
+groups to `.audit/pylock.toml`. Keep `.audit/` for the generated audit input
+only. `pip-audit --strict --locked` consults public vulnerability data for
+those versions, including development tools and the pinned build backend.
+This step needs network access: `--offline` is for uv, not `pip-audit`. No
+Langdock account is involved. Fix or report findings; do not ignore them.
+
+## Opt in to Git hooks
+
+From a clone, first run `git config --show-origin --get core.hooksPath` and
+inspect the existing hooks (`git rev-parse --git-path hooks`). If you already
+use hooks, agree how to preserve them instead of replacing their setting.
+Otherwise opt in explicitly:
+
+```text
+git config --local core.hooksPath .githooks
+```
+
+This setting affects linked worktrees of the clone. The hooks use Git's
+POSIX shell (included with Git for Windows) and uv. The hook tests use
+`git hook run --to-stdin`. Normal setup, ZIPs and the product CLI need none
+of these hooks. If you added this setting over the default, restore the
+default with `git config --local --unset core.hooksPath`.
+
+Before commit, the hook checks the staged tree, not your unstaged edits.
+Before push, it checks each proposed non-deletion ref's actual tip. Both
+materialize a fresh disposable checkout, sync the lock, and run `poe static`
+and `poe test`. They run `poe audit` when the lock differs from the previous
+tree, including the first commit or an unknown remote base. A failure blocks
+the operation. No hook stashes files or trusts an earlier green result.
+
+## Continuous integration
+
+The `Verify` workflow uses standard GitHub-hosted runners. It runs static
+checks once on Linux and the offline test command on Windows, macOS and
+Linux. Dependency preparation may access public PyPI. The static job also
+runs the audit for a changed lock or an unknown comparison base. The jobs
+need no repository secrets, private configuration, or live service.
+
+Local success is not a hosted check result. Keep existing protections.
+Only after reviewing successful hosted runs should the owner register
+`Static checks and dependency audit` and the three `Offline tests (…)`
+job names as required checks.
 
 ## Develop and review a change
 

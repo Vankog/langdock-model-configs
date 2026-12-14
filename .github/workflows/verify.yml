@@ -1,0 +1,51 @@
+---
+name: Verify
+"on": [push, pull_request, merge_group]
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Static checks and dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.13"
+          enable-cache: false
+      - run: uv sync --locked --python 3.15
+      - name: Audit a changed lock (or an unknown base)
+        env:
+          BASE: >-
+            ${{ github.event.pull_request.base.sha ||
+            github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if git rev-parse --verify --quiet "$BASE^{tree}" >/dev/null &&
+            git diff --quiet "$BASE" HEAD -- uv.lock; then
+            echo "Lock unchanged."
+          else
+            uv run --offline --locked poe audit
+          fi
+      - run: uv run --offline --locked poe static
+
+  test:
+    name: Offline tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.13"
+          enable-cache: false
+      - run: uv sync --locked --python 3.15
+      - run: uv run --offline --locked poe test

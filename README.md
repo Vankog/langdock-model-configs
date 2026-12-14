@@ -12,10 +12,12 @@ Catalog, perform a Sync or modify a VS Code configuration.
 1. Get a clone of [the repository](https://github.com/Vankog/langdock-model-configs)
    or choose **Code → Download ZIP** and extract it. Find the directory
    containing `pyproject.toml` and `uv.lock`.
+
 2. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) for
    Windows, macOS or Linux. The commands below were verified with uv 0.13.13.
    The project requires Python 3.15 or newer. uv can download a compatible
    interpreter when one is not already available.
+
 3. From **any directory**, run the command below. Replace `SOURCE` (inside
    the quotes) with the absolute path to the directory you found in step 1.
 
