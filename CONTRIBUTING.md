@@ -54,9 +54,11 @@ dependency change, use uv, review the resolution and verify both source forms.
    not bootstrap or tooling churn. Record the add, update or no-note decision
    and its reason; a ticket is not a request to bump the version or release.
 
-**Interim board note:** The public GitHub Project currently uses **Todo / In
-Progress / Done**. [Vankog/langdock-model-configs#4](https://github.com/Vankog/langdock-model-configs/issues/4)
-owns the board and workflow guidance that will replace this note.
+## Work on an issue
+
+Follow the [ticket lifecycle](docs/issue-tracker.md) to triage an issue,
+check its blockers, claim it on the public GitHub Project and hand it back
+for review. It also explains how to repair a missing project membership.
 
 ## Keep private material local
 
