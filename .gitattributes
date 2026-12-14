@@ -1,2 +1,9 @@
 LICENSE text eol=lf
 LICENSES/*.txt text eol=lf
+
+# always linux
+*.sh text eol=lf
+
+# always windows
+*.bat text eol=crlf
+*.cmd text eol=crlf

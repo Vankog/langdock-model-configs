@@ -26,6 +26,8 @@ generated/
 raw-responses/
 *.response.json
 model-catalog.json
+/catalog.json
+/models.json
 *.local
 chatLanguageModels.json
 chatLanguageModels.jsonc

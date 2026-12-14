@@ -62,7 +62,8 @@ owns the board and workflow guidance that will replace this note.
 
 Use synthetic examples in tests and reports. Keep raw authenticated responses,
 saved catalogs, generated configurations, backups and credentials outside the
-repository or under the ignored `private/` directory. Don't assume an
+repository or under the ignored `private/` directory. At the repository root,
+`catalog.json` and `models.json` are also ignored. Don't assume an
 arbitrarily named file is ignored. Before committing, inspect the staged
 paths and diff; a Git ignore rule cannot protect a file already tracked or
 force-added. Don't publish local configuration, logs or credentials. Respect
