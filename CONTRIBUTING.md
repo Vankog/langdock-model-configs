@@ -42,6 +42,12 @@ the conflicting `D203` and `D213`. Only `tests/**` permits pytest assertions
 (`S101`). Each approved `S603` exception explains the executable and arguments
 at that call site. New subprocess calls still require review.
 
+The rumdl gate checks all rules outside `changes/`, then checks
+`changes/*.feature.md` with every rule except MD041. A feature fragment is a
+single capability sentence; Towncrier renders it as a list item, so requiring
+a heading would create an awkward nested heading in the changelog. Keep this
+exception limited to that fragment pattern.
+
 The dependency cutoff is **2026-12-10 00:00:00 UTC**, fixed four days before
 the 2026-12-14 selection date. `pyproject.toml` records the cutoff, explicit
 lower bounds for direct dependencies, and the build backend constraint;

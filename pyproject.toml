@@ -53,7 +53,8 @@ static = [
     { cmd = "ty check --error-on-warning ." },
     { cmd = "basedpyright" },
     { cmd = "typos ." },
-    { cmd = "rumdl check ." },
+    { cmd = "rumdl check . --exclude changes" },
+    { cmd = "rumdl check . --include 'changes/*.feature.md' --disable MD041" },
     { cmd = "validate-pyproject pyproject.toml" },
     { cmd = "yamllint --strict ." },
 ]
