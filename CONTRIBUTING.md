@@ -59,10 +59,12 @@ dependency change, use uv, review the resolution and verify both source forms.
 
 Choose a selection date deliberately; the workflow never reads the current
 date or changes the cutoff for you. Ask it to calculate the fixed four-day
-cutoff and verify that `pyproject.toml` already contains that exact value:
+cutoff and verify that `pyproject.toml` already contains that exact value.
+After editing the cutoff, use `--frozen` so uv skips its pre-command lock check
+and reaches the deliberate resolution step:
 
 ```text
-uv run --locked --exact poe upgrade-resolve --date 2026-12-14
+uv run --frozen --exact poe upgrade-resolve --date 2026-12-14
 ```
 
 The example selects `2026-12-10T00:00:00Z`, the cutoff already in this

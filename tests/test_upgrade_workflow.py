@@ -58,6 +58,22 @@ def test_policy_help_describes_operator_attestation(
     assert "does not verify the comment's existence, author, or content" in help_text
 
 
+def test_documented_resolution_command_uses_frozen_lock_mode() -> None:
+    """Deliberate resolution bypasses stale-lock checks, while review stays locked."""
+    contributor_guide = (PROJECT_ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    resolve_commands = [
+        line
+        for line in contributor_guide.splitlines()
+        if line.startswith("uv run ") and "poe upgrade-resolve --date " in line
+    ]
+
+    assert len(resolve_commands) == 1
+    assert resolve_commands[0].startswith(
+        "uv run --frozen --exact poe upgrade-resolve --date "
+    )
+    assert "uv run --locked poe upgrade-review" in contributor_guide
+
+
 def _review_task(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
