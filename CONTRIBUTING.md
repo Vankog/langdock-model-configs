@@ -36,9 +36,11 @@ takes seconds, so there is no separate fast tier or fixed worker count.
 diagnostics, blocking ty (including warnings), basedpyright in `all` mode,
 typos, rumdl, `validate-pyproject` and strict yamllint. A failure stops the
 command and leaves the tool's diagnostic visible. The exact commands and
-rules are in `pyproject.toml`. The initial Ruff selection is `ALL`, with
-preview off and no project suppressions. Report contradictory rules and
-actual findings for a maintainer decision; do not make a red check advisory.
+rules are in `pyproject.toml`. Ruff selects `ALL` with preview off. The
+formatter owns trailing commas (`COM812`); we choose `D211` and `D212` over
+the conflicting `D203` and `D213`. Only `tests/**` permits pytest assertions
+(`S101`). Each approved `S603` exception explains the executable and arguments
+at that call site. New subprocess calls still require review.
 
 The dependency cutoff is **2026-12-10 00:00:00 UTC**, fixed four days before
 the 2026-12-14 selection date. `pyproject.toml` records the cutoff, explicit
@@ -59,6 +61,27 @@ only. `pip-audit --strict --locked` consults public vulnerability data for
 those versions, including development tools and the pinned build backend.
 This step needs network access: `--offline` is for uv, not `pip-audit`. No
 Langdock account is involved. Fix or report findings; do not ignore them.
+
+## Track feedback time
+
+During development, focus a rerun with `uv run --offline --locked pytest -q
+tests/test_cli.py -k version`. For handoff, run both full gates above in
+sequence after preparation. Time each separately, for example in PowerShell:
+
+```powershell
+Measure-Command { uv run --offline --locked poe static | Out-Host }
+Measure-Command { uv run --offline --locked poe test | Out-Host }
+```
+
+For each revision, implementers report before/after wall times, counts and
+outcomes for both commands. Note the revisions, platform and cache state;
+compare like runs. Coordinators carry these results into the handoff and
+include CI step durations when available, not queue time. Reviewers check
+the comparison and ask for investigation of sustained regressions.
+
+Repeat noisy measurements serially. Share read-only setup across a session
+and give tests private writable copies when they need to mutate it. Never
+trade coverage for speed, assert timing in tests or cache a passing verdict.
 
 ## Opt in to Git hooks
 

@@ -35,7 +35,10 @@ def source(source_form: str, tmp_path_factory: pytest.TempPathFactory) -> Path:
     git = shutil.which("git")
     if git is None:
         pytest.fail("A contributor checkout needs Git on PATH", pytrace=False)
-    tracked = subprocess.check_output([git, "ls-files", "-z"], cwd=SOURCE)
+    tracked = subprocess.check_output(  # noqa: S603 - Resolved Git, fixed arguments.
+        [git, "ls-files", "-z"],
+        cwd=SOURCE,
+    )
     work = tmp_path_factory.mktemp("source distribution")
     archive = work / "source.zip"
     with ZipFile(archive, "w") as zipped:
@@ -78,7 +81,7 @@ def invoke(source: Path, tmp_path_factory: pytest.TempPathFactory) -> Invoke:
     )
 
     def run(*args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
+        return subprocess.run(  # noqa: S603 - Resolved uv, test options and paths.
             [uv, *args],
             cwd=outside,
             env=env,

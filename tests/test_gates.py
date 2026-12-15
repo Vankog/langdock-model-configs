@@ -41,7 +41,7 @@ def test_tool_failure_blocks_the_gate(
             body = f"#!/bin/sh\necho diagnostic-from-{tool}\nexit {status}\n"
         _ = stub.write_text(body, encoding="utf-8")
         stub.chmod(0o755)
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 - Current Python, fixed module and test gates.
         [sys.executable, "-m", "poethepoet", gate],
         cwd=Path(__file__).resolve().parents[1],
         env={

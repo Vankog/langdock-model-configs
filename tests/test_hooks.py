@@ -57,7 +57,7 @@ esac
         *args: str,
         check: bool = True,
     ) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
+        return subprocess.run(  # noqa: S603 - Resolved Git, fixture commands and data.
             [git, *args],
             cwd=repo,
             env=env,
