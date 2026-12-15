@@ -63,6 +63,21 @@ audit = [
     { cmd = "uv export --locked --offline --all-groups --all-extras --no-emit-project --format pylock.toml --quiet --output-file .audit/pylock.toml" },
     { cmd = "pip-audit --strict --locked .audit" },
 ]
+upgrade-resolve = { sequence = [
+    { cmd = "python -m scripts.upgrade_resolve --date ${SELECTION_DATE}" },
+    "uv lock --upgrade",
+], default_item_type = "cmd", args = [
+    { name = "SELECTION_DATE", options = ["--date"], required = true, help = "the maintainer-selected dependency version selection date" },
+] }
+upgrade-review = { sequence = [
+    "uv lock --check --offline",
+    { ref = "static" },
+    { ref = "test" },
+    { ref = "audit" },
+    { cmd = "python -m scripts.upgrade_policy --approval-reference ${APPROVAL_REFERENCE}" },
+], default_item_type = "cmd", args = [
+    { name = "APPROVAL_REFERENCE", options = ["--approval-reference"], default = "pending", help = "public issue-comment URL recording maintainer policy approval" },
+] }
 
 [tool.towncrier]
 directory = "changes"
@@ -108,7 +123,7 @@ enable_error_code = [
     "truthy-iterable",
     "unused-awaitable",
 ]
-mypy_path = "src"
+mypy_path = "src,typings"
 exclude_gitignore = true
 
 [tool.basedpyright]

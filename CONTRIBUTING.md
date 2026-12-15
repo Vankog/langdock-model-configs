@@ -55,6 +55,66 @@ lower bounds for direct dependencies, and the build backend constraint;
 refresh the lock as a side effect of unrelated work. For a deliberate
 dependency change, use uv, review the resolution and verify both source forms.
 
+### Deliberate dependency and rule upgrades
+
+Choose a selection date deliberately; the workflow never reads the current
+date or changes the cutoff for you. Ask it to calculate the fixed four-day
+cutoff and verify that `pyproject.toml` already contains that exact value:
+
+```text
+uv run --locked --exact poe upgrade-resolve --date 2026-12-14
+```
+
+The example selects `2026-12-10T00:00:00Z`, the cutoff already in this
+checkout. If your chosen date produces a different value, the command prints
+the exact `exclude-newer` line and exits before running uv. Review the date,
+edit that one value in `pyproject.toml` yourself, and rerun the command. Only
+after it verifies the cutoff does the next step run `uv lock --upgrade`, which
+updates the lock to the newest eligible versions. The check itself never edits
+files; the following, explicit uv resolution changes `uv.lock`. Inspect
+`pyproject.toml` and `uv.lock` together; retain the explicit
+direct-dependency lower bounds and the pinned build backend.
+
+Review the resolved tool versions and their release notes/configuration
+references, including new, changed, deprecated, removed and optional
+rules/settings. For each relevant change, record its tool/version and source,
+whether it applies to this Project's Python, tests, Markdown, YAML or TOML
+artifacts, and the result of exercising it on those artifacts. Do not copy
+an older ignore list or rely on release notes alone:
+
+* Ruff selects stable `ALL` rules with preview disabled. Inspect a candidate
+  rule with `uv run --offline --locked ruff rule CODE`; evaluate the current set
+  with `uv run --offline --locked ruff check --statistics .`.
+* Review the selected type-checker and rule settings in `pyproject.toml`
+  against the installed versions. Exercise them with the blocking `mypy`,
+  `ty`, and `basedpyright` checks in `uv run --offline --locked poe static`.
+* Evaluate spelling, Markdown, metadata and YAML rules on their actual
+  project files with `uv run --offline --locked typos .`,
+  `uv run --offline --locked rumdl check .`,
+  `uv run --offline --locked validate-pyproject pyproject.toml`, and
+  `uv run --offline --locked yamllint --strict .`.
+  Record an explicit no-finding result where a rule is applicable but clean.
+* Mark a file format or setting not applicable only when the current
+  artifacts demonstrate that; revisit it when the Project adds such files.
+
+Propose any rule or configuration change with its diagnostic, reproducer,
+affected artifact and trade-off. Wait for explicit maintainer approval before
+editing policy. The helpers do not apply suppressions, exclusions, baselines
+or weaker checking modes. After the resolution and review, the command below
+runs lock consistency, the adopted static checks, behavior tests and the
+dependency audit in order. It stops at the first failed external step and
+does not report completion while policy approval is pending:
+
+```text
+uv run --locked poe upgrade-review
+uv run --locked poe upgrade-review --approval-reference "https://github.com/Vankog/langdock-model-configs/issues/6#issuecomment-<id>"
+```
+
+Use the second form only after the referenced public issue comment records
+maintainer approval. The audit consults public vulnerability data and needs
+network access. A missing or invalid approval reference leaves the workflow
+pending even when every check passes.
+
 When `uv.lock` changes, also run:
 
 ```text
