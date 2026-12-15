@@ -1,9 +1,14 @@
+# Ignore Git's own metadata when contributor tools inspect hidden files.
+.git
 .venv/
 __pycache__/
 .pytest_cache/
 dist/
 build/
 *.egg-info/
+.audit/
+.mypy_cache/
+.ruff_cache/
 
 # Keep credentials, backups and generated user data out of source archives.
 .env

@@ -10,5 +10,10 @@ and type-safe, and preserve useful errors. Record the actual commands and
 results in the handoff. Report existing or environmental failures to the
 maintainer; do not bypass them or change check policy without approval.
 
+Follow [Track feedback time](CONTRIBUTING.md#track-feedback-time) on every
+revision. Implementers measure both checks and tests before and after;
+coordinators include comparable timings, counts and outcomes in handoffs;
+reviewers verify the evidence and flag sustained regressions for investigation.
+
 Stay within the ticket's scope and leave unrelated files alone. Never use live
 credentials or private data in examples, tests, commits or reports.

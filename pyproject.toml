@@ -25,5 +25,106 @@ default = true
 
 [dependency-groups]
 dev = [
+    "basedpyright>=1.40.2",
+    "click>=8.5.1",
+    "mypy>=2.4.1",
+    "pip-audit>=2.10.1",
+    "poethepoet>=0.49.0",
     "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "rumdl>=0.4.1",
+    "towncrier>=26.9.0",
+    "ty>=1.3.0",
+    "typos>=1.53.0",
+    "uv-build==0.13.13",
+    "validate-pyproject>=0.27",
+    "yamllint>=1.38.0",
 ]
+
+[tool.poe]
+executor.type = "simple"
+
+[tool.poe.tasks]
+prepare = "uv build --wheel --force-pep517"
+static = [
+    { cmd = "ruff check ." },
+    { cmd = "ruff format --check ." },
+    { cmd = "mypy ." },
+    { cmd = "ty check --error-on-warning ." },
+    { cmd = "basedpyright" },
+    { cmd = "typos ." },
+    { cmd = "rumdl check . --exclude changes" },
+    { cmd = "rumdl check . --include 'changes/*.feature.md' --disable MD041" },
+    { cmd = "validate-pyproject pyproject.toml" },
+    { cmd = "yamllint --strict ." },
+]
+test = "pytest -q"
+audit = [
+    { cmd = "uv export --locked --offline --all-groups --all-extras --no-emit-project --format pylock.toml --quiet --output-file .audit/pylock.toml" },
+    { cmd = "pip-audit --strict --locked .audit" },
+]
+upgrade-resolve = { sequence = [
+    { cmd = "python -m scripts.upgrade_resolve --date ${SELECTION_DATE}" },
+    "uv lock --upgrade",
+], default_item_type = "cmd", args = [
+    { name = "SELECTION_DATE", options = ["--date"], required = true, help = "the maintainer-selected dependency version selection date" },
+] }
+upgrade-review = { sequence = [
+    "uv lock --check --offline",
+    { ref = "static" },
+    { ref = "test" },
+    { ref = "audit" },
+    { cmd = "python -m scripts.upgrade_policy --approval-reference ${APPROVAL_REFERENCE}" },
+], default_item_type = "cmd", args = [
+    { name = "APPROVAL_REFERENCE", options = ["--approval-reference"], default = "pending", help = "public issue-comment URL recording maintainer policy approval" },
+] }
+
+[tool.towncrier]
+directory = "changes"
+filename = "CHANGELOG.md"
+issue_pattern = "[1-9][0-9]*"
+issue_format = "[Vankog/langdock-model-configs#{issue}](https://github.com/Vankog/langdock-model-configs/issues/{issue})"
+orphan_prefix = ""
+ignore = []
+
+[tool.towncrier.fragment.feature]
+name = "Features"
+
+[tool.ruff]
+preview = false
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812", # Let Ruff's formatter own trailing commas.
+    "D203",   # Prefer D211: no blank line before a class docstring.
+    "D213",   # Prefer D212: start the summary on the first line.
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"] # pytest rewrites assertions for failure diagnostics.
+
+[tool.mypy]
+strict = true
+disallow_any_decorated = true
+disallow_any_explicit = true
+disallow_any_expr = true
+disallow_any_unimported = true
+warn_unreachable = true
+strict_equality_for_none = true
+enable_error_code = [
+    "exhaustive-match",
+    "explicit-override",
+    "ignore-without-code",
+    "possibly-undefined",
+    "redundant-expr",
+    "redundant-self",
+    "truthy-bool",
+    "truthy-iterable",
+    "unused-awaitable",
+]
+mypy_path = "src,typings"
+exclude_gitignore = true
+
+[tool.basedpyright]
+typeCheckingMode = "all"

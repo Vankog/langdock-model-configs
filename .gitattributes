@@ -3,6 +3,9 @@ LICENSES/*.txt text eol=lf
 
 # always linux
 *.sh text eol=lf
+.githooks/* text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
 
 # always windows
 *.bat text eol=crlf
