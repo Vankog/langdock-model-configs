@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import os
+import re
+from datetime import date, timedelta
 from io import StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -21,6 +23,17 @@ CONTROLLED_FAILURE = 31
 APPROVAL_REFERENCE = (
     "https://github.com/Vankog/langdock-model-configs/issues/6#issuecomment-123"
 )
+
+
+def _selection_date_for_configured_cutoff() -> str:
+    configuration = (PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    cutoff_match = re.search(
+        r'(?m)^exclude-newer\s*=\s*"(\d{4}-\d{2}-\d{2})T00:00:00Z"$',
+        configuration,
+    )
+    assert cutoff_match is not None
+    cutoff = date.fromisoformat(cutoff_match.group(1))
+    return (cutoff + timedelta(days=4)).isoformat()
 
 
 def test_policy_approval_requires_public_reference(
@@ -84,6 +97,7 @@ def _resolve_task(
     monkeypatch: pytest.MonkeyPatch,
     *,
     uv_exit_code: int,
+    selection_date: str,
 ) -> tuple[int, str]:
     tools = tmp_path / "tools"
     tools.mkdir()
@@ -100,7 +114,7 @@ def _resolve_task(
     output = StringIO()
     poe = PoeThePoet(cwd=PROJECT_ROOT, output=output)
     return (
-        poe(["upgrade-resolve", "--date", "2026-12-14"]),
+        poe(["upgrade-resolve", "--date", selection_date]),
         output.getvalue(),
     )
 
@@ -110,11 +124,16 @@ def test_resolve_runs_uv_after_the_cutoff_matches(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
-    """A matching cutoff explicitly reaches the uv upgrade command."""
-    status, output = _resolve_task(tmp_path, monkeypatch, uv_exit_code=0)
+    """A changed configured cutoff still reaches uv with a matching date."""
+    status, output = _resolve_task(
+        tmp_path,
+        monkeypatch,
+        uv_exit_code=0,
+        selection_date=_selection_date_for_configured_cutoff(),
+    )
     captured = capfd.readouterr()
 
-    assert status == 0
+    assert status == 0, output
     assert "controlled-uv" in output + captured.out
 
 
@@ -128,6 +147,7 @@ def test_resolve_propagates_uv_failure(
         tmp_path,
         monkeypatch,
         uv_exit_code=CONTROLLED_FAILURE,
+        selection_date=_selection_date_for_configured_cutoff(),
     )
     captured = capfd.readouterr()
 
