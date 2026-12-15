@@ -101,8 +101,13 @@ def create_configuration(
         provider_value: JsonValue = provider_group
         configuration_value: JsonValue = [provider_value]
         payload = json.dumps(configuration_value, ensure_ascii=False, indent=2) + "\n"
+        encoded_payload = payload.encode("utf-8")
+    except UnicodeError as error:
+        raise ConfigurationError(ConfigurationProblem.CREATE_FAILED) from error
+
+    try:
         with destination.open("xb") as output_file:
-            _ = output_file.write(payload.encode("utf-8"))
+            _ = output_file.write(encoded_payload)
             output_file.flush()
             os.fsync(output_file.fileno())
     except FileExistsError as error:
@@ -178,6 +183,7 @@ def _normalize_base_url(base_url: str) -> str:
         or parsed.password is not None
         or parsed.query
         or parsed.fragment
+        or base_url.endswith(("?", "#"))
     ):
         raise ConfigurationError(ConfigurationProblem.BASE_URL_HAS_CREDENTIALS)
     return base_url.rstrip("/")

@@ -508,6 +508,59 @@ def test_invalid_catalogs_fail_without_creating_configuration(
     assert not (profile / "chatLanguageModels.json").exists()
 
 
+def test_invalid_utf8_catalog_reports_a_catalog_error(
+    invoke: Invoke,
+    tmp_path: Path,
+) -> None:
+    """Unreadable UTF-8 is reported as a catalog error, not a traceback."""
+    profile = tmp_path / "existing-profile"
+    profile.mkdir()
+    catalog = tmp_path / "saved-catalog.json"
+    _ = catalog.write_bytes(b'{"data": []}\xff')
+
+    result = invoke(
+        "sync",
+        "--catalog-file",
+        str(catalog),
+        "--profile-dir",
+        str(profile),
+    )
+
+    assert result.returncode == 1
+    assert "cannot read the saved Model Catalog file" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not (profile / "chatLanguageModels.json").exists()
+
+
+def test_unencodable_catalog_value_fails_before_creating_configuration(
+    invoke: Invoke,
+    tmp_path: Path,
+) -> None:
+    """A lone surrogate produces a configuration error without an empty file."""
+    profile = tmp_path / "existing-profile"
+    profile.mkdir()
+    catalog = tmp_path / "saved-catalog.json"
+    model = make_catalog_model(
+        "model-" + chr(0xD800),
+        "Synthetic",
+        ["responses"],
+    )
+    write_catalog(catalog, [model])
+
+    result = invoke(
+        "sync",
+        "--catalog-file",
+        str(catalog),
+        "--profile-dir",
+        str(profile),
+    )
+
+    assert result.returncode == 1
+    assert "could not create the VS Code configuration" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not (profile / "chatLanguageModels.json").exists()
+
+
 def test_missing_profile_directory_is_not_created(
     invoke: Invoke,
     tmp_path: Path,
@@ -574,6 +627,36 @@ def test_invalid_base_url_fails_before_creating_configuration(
         str(profile),
         "--base-url",
         "not-a-url",
+    )
+
+    assert result.returncode == 1
+    assert "base URL" in result.stderr
+    assert not (profile / "chatLanguageModels.json").exists()
+
+
+@pytest.mark.parametrize(
+    "base_url",
+    ["https://gateway.example?", "https://gateway.example#"],
+)
+def test_base_url_with_bare_query_or_fragment_is_rejected(
+    invoke: Invoke,
+    tmp_path: Path,
+    base_url: str,
+) -> None:
+    """Bare delimiters cannot move the appended endpoint into query or fragment."""
+    profile = tmp_path / "existing-profile"
+    profile.mkdir()
+    catalog = tmp_path / "saved-catalog.json"
+    write_catalog(catalog, [make_catalog_model("gpt-4o", "OpenAI", ["responses"])])
+
+    result = invoke(
+        "sync",
+        "--catalog-file",
+        str(catalog),
+        "--profile-dir",
+        str(profile),
+        "--base-url",
+        base_url,
     )
 
     assert result.returncode == 1

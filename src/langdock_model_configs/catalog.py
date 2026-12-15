@@ -124,7 +124,7 @@ def load_catalog(path: Path) -> tuple[CatalogModel, ...]:
     """Read only the supplied JSON response and retain required catalog facts."""
     try:
         raw = path.read_text(encoding="utf-8")
-    except OSError as error:
+    except (OSError, UnicodeError) as error:
         raise CatalogError(CatalogProblem.CANNOT_READ) from error
     try:
         parsed = cast("object", json.loads(raw))
