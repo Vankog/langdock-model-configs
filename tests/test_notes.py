@@ -55,6 +55,43 @@ def test_add_creates_one_feature_fragment_and_check_accepts_evidence(
     assert ISSUE_LINK in check.output
 
 
+@pytest.mark.parametrize("heading", ["# Validation", "## Validation", "### Validation"])
+def test_check_stops_release_record_at_same_or_higher_heading(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    heading: str,
+) -> None:
+    """Later handoff sections do not become release-note evidence fields."""
+    runner = _runner(tmp_path, monkeypatch)
+    _ = SYNC.write_text("Add a Sync capability.\n", encoding="utf-8")
+    evidence = sha256(SYNC.read_bytes()).hexdigest()
+    _ = HANDOFF.write_text(
+        "\n".join(
+            [
+                "### Release note",
+                "",
+                "Release note: add",
+                f"Ticket: {TICKET_LINK}",
+                f"Issue: {ISSUE_LINK}",
+                "Fragment: `changes/2.feature.md`",
+                "Before SHA-256: `absent`",
+                f"After SHA-256: `{evidence}`",
+                "",
+                heading,
+                "",
+                "Command: `uv run --offline --locked poe test`",
+                "",
+            ],
+        ),
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(notes, ["check", str(HANDOFF), "--ticket", "7"], input="")
+
+    assert result.exit_code == 0, result.output
+    assert "Verified `add` evidence" in result.output
+
+
 def test_add_refuses_a_second_fragment_for_the_same_issue(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

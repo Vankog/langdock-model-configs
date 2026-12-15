@@ -236,7 +236,7 @@ def _release_record(handoff: Path) -> dict[str, str]:
         (
             index
             for index in range(start, len(lines))
-            if lines[index].startswith("### ")
+            if fullmatch(r"#{1,3}(?:[ \t]+.*)?", lines[index])
         ),
         len(lines),
     )
