@@ -8,14 +8,11 @@ import re
 from datetime import date, timedelta
 from io import StringIO
 from pathlib import Path
-from typing import TYPE_CHECKING
 
+import pytest
 from poethepoet.app import PoeThePoet
 
 from scripts.upgrade_policy import main as policy_main
-
-if TYPE_CHECKING:
-    import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 POLICY_PENDING = 2
@@ -45,6 +42,20 @@ def test_policy_approval_requires_public_reference(
 
     assert result == POLICY_PENDING
     assert "approval reference" in captured.err
+
+
+def test_policy_help_describes_operator_attestation(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """CLI help makes clear what the approval reference does and does not prove."""
+    with pytest.raises(SystemExit) as result:
+        _ = policy_main(["--help"])
+    assert result.value.code == 0
+    help_text = capsys.readouterr().out.lower()
+
+    assert "operator attestation" in help_text
+    assert "manually verified by the operator" in help_text
+    assert "does not verify the comment's existence, author, or content" in help_text
 
 
 def _review_task(

@@ -23,14 +23,16 @@ class PolicyArguments(argparse.Namespace):
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Refuse successful completion until a maintainer decision is recorded."""
+    """Require an operator-supplied attestation before reporting review completion."""
+    approval_help = "Manually verified by the operator to record approval."
     parser = argparse.ArgumentParser(
-        description="Record that a maintainer approved the reviewed tool policy."
+        description="Accept a public-comment URL as an operator attestation.",
+        epilog="This tool does not verify the comment's existence, author, or content.",
     )
     _ = parser.add_argument(
         "--approval-reference",
         default=os.environ.get("APPROVAL_REFERENCE"),
-        help="public issue-comment URL recording the maintainer's approval",
+        help=approval_help,
     )
     arguments = parser.parse_args(argv, namespace=PolicyArguments())
     if (
