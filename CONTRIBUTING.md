@@ -158,6 +158,57 @@ job names as required checks.
    not bootstrap or tooling churn. Record the add, update or no-note decision
    and its reason; a ticket is not a request to bump the version or release.
 
+## Release-note decisions at ticket handoff
+
+Make one release-note decision when completing a ticket, not on each commit.
+From the repository root, run the guided command and include the ticket number
+in the handoff file:
+
+```text
+uv run --locked python tools/notes.py guide HANDOFF.md --ticket 7
+```
+
+Replace `7` with the current public issue number.
+The command previews the unreleased notes and guides you to add a capability
+fragment, update one existing fragment, or record a justified no-note reason.
+Through the first `1.0.0` release, include only main user-facing capabilities.
+For related tickets, update the leading feature's existing note instead of
+adding another entry. Infrastructure, fixes, tooling, refactoring and
+maintenance take the no-note path; the reason belongs in the ticket handoff,
+not the public changelog. Do not create a `misc` fragment.
+Reviewers should challenge the choice through the normal review; escalate
+only genuinely unclear or disputed cases to the maintainer.
+
+Feature fragments are UTF-8 Markdown files named
+`changes/<public-issue-number>.feature.md`, for example:
+
+```text
+changes/2.feature.md
+```
+
+Write a short capability-focused sentence, without a release date or version.
+Towncrier renders the configured clickable
+[Vankog/langdock-model-configs#2](https://github.com/Vankog/langdock-model-configs/issues/2)
+link for the example fragment. The helper refuses a second fragment for the
+same issue and updates the selected file in place. It does not make
+ticketless/orphan fragments.
+
+Before handing off, run the noninteractive evidence check:
+
+```text
+uv run --offline --locked python tools/notes.py check HANDOFF.md --ticket 7
+```
+
+It verifies the chosen action, public issue references and fragment evidence,
+and exits with instructions if the decision is missing. It never prompts,
+requires a fragment for every commit, edits the released changelog or changes
+the package version. Towncrier and the helper are development-only; users of a
+source ZIP can still install and run the tool with `--no-dev`.
+
+After `1.0.0`, follow the normal user-impact release-note policy. Add or edit
+only unreleased fragments; release dates and versions are supplied during
+release assembly.
+
 ## Work on an issue
 
 Follow the [ticket lifecycle](docs/issue-tracker.md) to triage an issue,
