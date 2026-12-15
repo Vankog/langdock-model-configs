@@ -62,7 +62,7 @@ def create_provider_group(
             "id": model.identifier,
             "name": _display_name(model.owner, model.identifier),
         }
-        remaining: dict[str, JsonValue] = {
+        entry_properties: dict[str, JsonValue] = {
             "contextWindow": model.context_window,
             "maxInputTokens": model.max_input_tokens,
             "maxOutputTokens": min(model.max_output_tokens, remaining_context),
@@ -75,10 +75,14 @@ def create_provider_group(
         }
         if model.supports_reasoning:
             if model.reasoning_efforts:
-                remaining["supportsReasoningEffort"] = list(model.reasoning_efforts)
+                entry_properties["supportsReasoningEffort"] = list(
+                    model.reasoning_efforts
+                )
             if model.default_reasoning_effort:
-                remaining["defaultReasoningEffort"] = model.default_reasoning_effort
-        entry.update({key: remaining[key] for key in sorted(remaining)})
+                entry_properties["defaultReasoningEffort"] = (
+                    model.default_reasoning_effort
+                )
+        entry.update({key: entry_properties[key] for key in sorted(entry_properties)})
         entries.append(entry)
     return {
         "name": group_name,
