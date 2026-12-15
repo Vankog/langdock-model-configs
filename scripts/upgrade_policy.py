@@ -44,7 +44,10 @@ A public approval reference is required; rerun with --approval-reference."""
     write_lines(
         sys.stdout,
         (
-            f"Maintainer approval acknowledged from {arguments.approval_reference}.\n",
+            "Operator attestation: I manually verified the linked comment.\n",
+            "It records maintainer approval.\n",
+            f"Approval comment: {arguments.approval_reference}\n",
+            "This tool does not verify the comment's existence, author, or content.\n",
             "No policy changes were applied.\n",
         ),
     )

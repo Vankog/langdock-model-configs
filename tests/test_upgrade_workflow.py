@@ -171,7 +171,13 @@ def test_review_succeeds_after_checks_and_public_approval(
     captured = capfd.readouterr()
 
     assert status == 0
-    assert "Maintainer approval acknowledged" in output + captured.out
+    attestation = output + captured.out
+    assert "Operator attestation" in attestation
+    assert "manually verified" in attestation
+    assert (
+        "This tool does not verify the comment's existence, author, or content"
+        in attestation
+    )
     assert "controlled-uv" in captured.out
     assert "controlled-pip-audit" in captured.out
 
