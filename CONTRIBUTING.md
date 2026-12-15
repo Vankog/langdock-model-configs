@@ -69,18 +69,28 @@ tests/test_cli.py -k version`. For handoff, run both full gates above in
 sequence after preparation. Time each separately, for example in PowerShell:
 
 ```powershell
-Measure-Command { uv run --offline --locked poe static | Out-Host }
-Measure-Command { uv run --offline --locked poe test | Out-Host }
+foreach ($gate in 'static', 'test') {
+    $elapsed = Measure-Command {
+        uv run --offline --locked poe $gate | Out-Host
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw "poe $gate failed with exit code $LASTEXITCODE after $elapsed"
+    }
+    "poe $gate passed in $elapsed"
+}
 ```
 
 For each revision, implementers report before/after wall times, counts and
 outcomes for both commands. Note the revisions, platform and cache state;
 compare like runs. Coordinators carry these results into the handoff and
-include CI step durations when available, not queue time. Reviewers check
-the comparison and ask for investigation of sustained regressions.
+compare CI step durations with prior comparable runs when available, excluding
+queue time. Reviewers check the comparison and ask for investigation of
+sustained regressions.
 
-Repeat noisy measurements serially. Share read-only setup across a session
-and give tests private writable copies when they need to mutate it. Never
+Repeat noisy measurements serially. To identify slow test setup, calls and
+teardown, run `uv run --offline --locked pytest -q --durations=0`.
+Share read-only setup across a session and give tests private writable
+copies when they need to mutate it. Never
 trade coverage for speed, assert timing in tests or cache a passing verdict.
 
 ## Opt in to Git hooks
